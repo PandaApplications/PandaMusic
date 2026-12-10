@@ -1,32 +1,21 @@
 # PandaMusic
 
-A lightweight, cross-platform YouTube Music desktop client built with **Rust** and **Tauri 2**.
-It uses the operating system's own webview instead of bundling a browser, so it needs no
-Electron, Node.js, `yt-dlp`, `mpv`, or `ffmpeg`.
+A lightweight YouTube Music desktop client built with **Rust** and **Tauri 2**.
+It uses the operating system's own webview instead of bundling a browser.
 
-> Status: **v0.1.0** — local sidebar shell with an embedded, live YouTube Music page.
+> Status: **v0.1.0** — the YouTube Music web interface is mirrored into `ui/` and loaded
+> locally; changes are made on top of that page.
 
 ## How it works
 
-```
-┌───────────────┬──────────────────────────────────────────────┐
-│  ▶ YouTube    │                                              │
-│    Music      │       music.youtube.com (child webview)      │
-│               │                                              │
-│  PandaMusic   │                                              │
-└───────────────┴──────────────────────────────────────────────┘
-```
-
-- The native window loads a local shell (`ui/index.html`): a 220 px sidebar with the
-  YouTube Music tab.
-- A Tauri child webview loads `https://music.youtube.com` in the content area.
-- The sidebar tab calls a small Rust command that returns the embedded page to its home.
-- External links open in the system browser through `tauri-plugin-opener`.
-
-The website is **not copied into this repository**. A static mirror cannot play: YouTube
-Music needs its authenticated API/player, sends `X-Frame-Options: SAMEORIGIN`, and its
-JS/CSS is Google's copyrighted work. The child webview gives the same instant playback
-with no extra tools and no bundled copy.
+- `ui/ytm.html` is the real `music.youtube.com` document, downloaded and rewritten so its
+  scripts, styles and images point at local files under `ui/`.
+- The Tauri window loads that file with `WebviewUrl::App`; there is no second webview and
+  no remote page loaded at start.
+- Analytics tags were removed from the copy; its own API calls still target YouTube when
+  the page needs data.
+- The page is Google's client code, so it needs a signed-in YouTube session for the full
+  library and it is not relicensed by this project's AGPL license.
 
 ## Requirements
 
@@ -36,8 +25,8 @@ with no extra tools and no bundled copy.
   - **Windows:** WebView2 runtime (preinstalled on Windows 10/11)
   - **macOS:** WKWebView (part of the OS)
 
-`tauri` is built with the `unstable` feature because `Window::add_child` (multiple webviews
-in one window) is still gated in Tauri 2.
+The app has no IPC commands and no extra Tauri plugins: the webview loads a local page and
+the page owns the UI.
 
 ## Run / build
 
@@ -47,20 +36,20 @@ cargo tauri dev
 cargo tauri build
 ```
 
-No `npm install` step: the shell is static HTML and the site is loaded live.
+No `npm install` and no frontend build step: `ui/` is served as-is.
 
 ## Layout
 
 ```
 code/
-  src-tauri/            Rust backend (Tauri)
-    src/main.rs         sidebar window, child webview, navigation policy, ytm_home
-    tauri.conf.json     app/bundle config (withGlobalTauri)
-    capabilities/       IPC permissions (least privilege)
-  ui/index.html         local shell: sidebar + YouTube Music tab
+  src-tauri/            Rust backend (Tauri window)
+    src/main.rs         creates the window and loads ui/ytm.html
+    tauri.conf.json     app/bundle config
+    capabilities/       core permissions (nothing else is exposed)
+  ui/ytm.html           downloaded YouTube Music document (rewritten to local assets)
+  ui/s/, ui/img/        its mirrored scripts, styles and images
   LICENSE               AGPL-3.0
   README.md
-memory-bank/            research, architecture, decisions, progress
 ```
 
 ## Notes and risks
@@ -69,8 +58,9 @@ memory-bank/            research, architecture, decisions, progress
   terms of service and to the codecs available in the OS webview.
 - Google sign-in can reject embedded webviews on some platforms. Windows (WebView2) is the
   safest; Linux (WebKitGTK) must be tested before relying on account features.
-- Multiple webviews per window are an unstable Tauri API; Linux/Wayland layout should be
-  smoke-tested after Tauri upgrades.
+- `ui/ytm.html`, `ui/s/` and `ui/img/` contain Google's client code copied from the public
+  page. Keep the project private or expect a takedown; the AGPL license applies only to
+  our own Rust/shell code.
 
 ## License
 

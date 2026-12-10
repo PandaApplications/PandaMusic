@@ -1,7 +1,7 @@
 [package]
 name = "pandamusic"
 version = "0.1.0"
-description = "Lightweight YouTube Music desktop client built with Rust and Tauri"
+description = "Local YouTube Music-style desktop player built with Rust and Tauri"
 edition = "2021"
 rust-version = "1.77"
 license = "AGPL-3.0-only"
@@ -11,5 +11,4 @@ repository = "https://github.com/PandaApplications/PandaMusic"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["unstable"] }
-tauri-plugin-opener = "2"
+tauri = "2"
